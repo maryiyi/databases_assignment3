@@ -12,15 +12,39 @@
 
 BEGIN;
 
+SELECT *
+FROM orders
+WHERE order_id = 101
+FOR UPDATE;
+
+SELECT *
+FROM order_items AS i
+JOIN products AS p
+ON i.product_id = p.product_id
+WHERE i.order_id = 101
+ORDER BY p.product_id 
+FOR UPDATE OF p;
+
+WITH cancelled_order AS (
+
+UPDATE orders
+SET status = 'cancelled' 
+WHERE order_id = 101
+  AND status = 'reserved'
+
+RETURNING order_id, status
+);
+
 UPDATE products AS p
 SET available = p.available + i.quantity
 FROM order_items AS i
-WHERE i.order_id = 101
-  AND i.product_id = p.product_id;
+JOIN cancelled_order AS c
+ON i.order_id = c.order_id
+WHERE i.product_id = p.product_id
+RETURNING p.available, p.product_id;
 
-UPDATE orders
-SET status = 'cancelled'
-WHERE order_id = 101
-  AND status = 'reserved';
+SELECT order_id, status
+FROM orders
+WHERE order_id = 101;
 
 COMMIT;

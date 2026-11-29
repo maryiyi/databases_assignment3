@@ -13,10 +13,18 @@
 BEGIN;
 
 -- Inspect the current state before proceeding.
-SELECT status FROM orders WHERE order_id = 101;
+SELECT status 
+FROM orders 
+WHERE order_id = 101;
 
 UPDATE orders
 SET status = 'confirmed'
+WHERE order_id = 101
+AND status = 'reserved'
+RETURNING  order_id, status;
+
+SELECT status
+FROM orders 
 WHERE order_id = 101;
 
 COMMIT;
