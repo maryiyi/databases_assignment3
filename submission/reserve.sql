@@ -12,15 +12,57 @@
 
 BEGIN;
 
+SELECT *
+FROM orders
+WHERE order_id = 101
+FOR UPDATE;
+
+SELECT *
+FROM order_items AS i
+JOIN products AS p
+ON i.product_id = p.product_id
+WHERE i.order_id = 101
+ORDER BY p.product_id 
+FOR UPDATE OF p;
+
+WITH reserved_order AS (
+
+  UPDATE orders AS o
+  SET status = 'reserved'
+  WHERE 
+
+  NOT EXISTS(
+    SELECT * 
+    FROM order_items AS i
+    JOIN products AS p 
+    ON i.product_id = p.product_id 
+    WHERE i.order_id = 101
+    AND p.available < i.quantity)
+
+  AND o.order_id = 101
+  AND o.status = 'draft'
+  AND EXISTS (
+    SELECT *
+    FROM order_items
+    WHERE order_id = 101
+  )
+  RETURNING o.order_id)
+
 UPDATE products AS p
 SET available = p.available - i.quantity
 FROM order_items AS i
-WHERE i.order_id = 101
-  AND i.product_id = p.product_id
-  AND p.available >= i.quantity;
+JOIN reserved_order AS r
+ON i.order_id = r.order_id
+WHERE i.product_id = p.product_id
+RETURNING p.product_id, p.available;
 
-UPDATE orders
-SET status = 'reserved'
+SELECT order_id, status
+FROM orders
 WHERE order_id = 101;
 
 COMMIT;
+
+
+
+    
+
